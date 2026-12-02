@@ -531,7 +531,18 @@ function createDocument(){
  d.totalHT=d.qty*d.unitPrice;d.vatAmount=d.totalHT*d.vatRate/100;d.totalTTC=d.totalHT+d.vatAmount;
  db.documents.push(d);save();displayDoc(d);alert('Document créé. Vérifie les informations, puis utilise « Imprimer / Enregistrer en PDF ».');
 }
-function displayDoc(d){showTab('documents');document.getElementById('documentResult').innerHTML=docHtml(d)+`<div class="doc-actions no-print"><button class="primary" onclick="window.print()">Imprimer / Enregistrer en PDF</button><button class="secondary" onclick="document.getElementById('documentResult').innerHTML=''">Fermer l’aperçu</button></div>`;document.getElementById('documentResult').scrollIntoView({behavior:'smooth',block:'start'})}
+window.printVtcDocument=function(){
+ const preview=document.querySelector('#documentResult .doc-preview');
+ if(!preview){alert('Aucun document à imprimer.');return}
+ const printWindow=window.open('','_blank');
+ if(!printWindow){alert('Autorise l’ouverture de fenêtres pour Mon VTC, ou ouvre Mon VTC dans Safari puis réessaie.');return}
+ const styles=Array.from(document.querySelectorAll('style')).map(el=>el.outerHTML).join('\\n');
+ printWindow.document.open();
+ printWindow.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Document Mon VTC</title>${styles}<style>body{background:#fff!important;padding:0!important;margin:0!important}.doc-preview{max-width:none!important;margin:0!important;box-shadow:none!important;border:0!important}@media print{.doc-preview{break-inside:avoid}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${preview.outerHTML}</body></html>`);
+ printWindow.document.close();
+ setTimeout(()=>{try{printWindow.focus();printWindow.print()}catch(e){alert('Le document est ouvert dans un nouvel onglet. Utilise le menu Partager puis Imprimer.')}},600);
+};
+function displayDoc(d){showTab('documents');document.getElementById('documentResult').innerHTML=docHtml(d)+`<div class="doc-actions no-print"><button class="primary" onclick="window.printVtcDocument()">Imprimer / Enregistrer en PDF</button><button class="secondary" onclick="document.getElementById('documentResult').innerHTML=''">Fermer l’aperçu</button></div>`;document.getElementById('documentResult').scrollIntoView({behavior:'smooth',block:'start'})}
 window.reopenDoc=id=>{const d=db.documents.find(d=>d.id===id);if(d)displayDoc(d)};
 makeDoc.addEventListener('click',e=>{e.preventDefault();createDocument()});
 function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
